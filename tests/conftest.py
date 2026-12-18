@@ -19,11 +19,18 @@ integration and end-to-end trees remain directly runnable, and receive stable
 markers here so callers can select them without relying on filename patterns.
 """
 
+import os
 from pathlib import Path
 
-import pytest
+# Deterministic tests mock every model call, but agent builders validate that a
+# key is configured. Supply an inert placeholder before settings are imported so
+# the suite does not depend on a developer's .env or on CI secrets. Tests that
+# exercise the missing-key path patch settings.GOOGLE_API_KEY themselves.
+os.environ.setdefault("GOOGLE_API_KEY", "test-placeholder-not-a-real-key")
 
-from artemis.drivers.mock.mock_driver import MockDeviceDriver
+import pytest  # noqa: E402
+
+from artemis.drivers.mock.mock_driver import MockDeviceDriver  # noqa: E402
 
 
 @pytest.fixture

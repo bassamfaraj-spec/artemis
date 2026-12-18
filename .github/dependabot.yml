@@ -1,0 +1,8 @@
+version: 2
+updates:
+  # Proposes verified action version bumps as reviewable pull requests.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
