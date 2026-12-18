@@ -808,6 +808,19 @@ class DataEngine:
         except Exception as e:
             logger.warning(f"Failed to update video path in DataEngine: {e}")
 
+    def save_image_in_background(
+        self,
+        image_bytes: bytes,
+        ui_tree: Any | None = None,
+        ocr_result: Any | None = None,
+    ) -> None:
+        """Persist an image without blocking, tracked so ``shutdown`` waits for it."""
+        self._run_in_background(
+            functools.partial(
+                self.get_or_create_image, image_bytes, ui_tree=ui_tree, ocr_result=ocr_result
+            )
+        )
+
     def get_or_create_image(
         self,
         image_bytes: bytes,
@@ -1221,13 +1234,18 @@ class DataEngine:
                 except Exception as exc:
                     logger.error(f"Background storage operation failed: {exc}", exc_info=exc)
                 finally:
-                    curr_thread = threading.current_thread()
-                    if curr_thread in self._pending_threads:
-                        self._pending_threads.remove(curr_thread)
+                    try:
+                        self._pending_threads.remove(threading.current_thread())
+                    except ValueError:
+                        # Finished before the caller listed it; nothing to remove.
+                        pass
 
             thread = threading.Thread(target=run_and_cleanup, name="artemis-storage", daemon=True)
-            self._pending_threads.append(thread)
+            # Start before listing it: joining a listed thread that has not started
+            # yet raises RuntimeError in shutdown() and in callers that flush.
             thread.start()
+            if thread.is_alive():
+                self._pending_threads.append(thread)
         else:
             task = loop.create_task(asyncio.to_thread(fn, *args))
             self._pending_tasks.add(task)

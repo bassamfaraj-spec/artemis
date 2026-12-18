@@ -34,6 +34,7 @@ Together the two guards make silent drift between the second declaration
 surface and the canonical manifest impossible in either direction.
 """
 
+import inspect
 import json
 from pathlib import Path
 
@@ -129,7 +130,16 @@ async def test_adb_server_manifest_matches_fixture():
     }
     assert set(generated) == set(expected), FIXTURE_HINT
     for name in expected:
-        assert generated[name] == expected[name], f"adb_server tool '{name}': {FIXTURE_HINT}"
+        # Python 3.13 dedents docstrings at compile time and 3.12 does not, so
+        # compare descriptions after the same cleanup to keep the pin
+        # independent of the interpreter that regenerated the fixture.
+        actual = {**generated[name], "description": _clean(generated[name]["description"])}
+        pinned = {**expected[name], "description": _clean(expected[name]["description"])}
+        assert actual == pinned, f"adb_server tool '{name}': {FIXTURE_HINT}"
+
+
+def _clean(description: str | None) -> str | None:
+    return inspect.cleandoc(description) if description is not None else None
 
 
 # --- Projection consistency -------------------------------------------------------------

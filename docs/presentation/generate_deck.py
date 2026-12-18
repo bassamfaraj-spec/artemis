@@ -27,9 +27,7 @@ def set_slide_size(prs):
 
 
 def add_background(slide, fill_color=LIGHT):
-    background = slide.shapes.add_shape(
-        MSO_SHAPE.RECTANGLE, 0, 0, SLIDE_WIDTH, SLIDE_HEIGHT
-    )
+    background = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, 0, 0, SLIDE_WIDTH, SLIDE_HEIGHT)
     background.fill.solid()
     background.fill.fore_color.rgb = fill_color
     background.line.fill.background()
@@ -38,8 +36,20 @@ def add_background(slide, fill_color=LIGHT):
     slide.shapes._spTree.insert(2, background._element)
 
 
-def add_textbox(slide, left, top, width, height, text, font_size=18, bold=False,
-                color=DARK, align=PP_ALIGN.LEFT, font_name="Google Sans", italic=False):
+def add_textbox(
+    slide,
+    left,
+    top,
+    width,
+    height,
+    text,
+    font_size=18,
+    bold=False,
+    color=DARK,
+    align=PP_ALIGN.LEFT,
+    font_name="Google Sans",
+    italic=False,
+):
     box = slide.shapes.add_textbox(left, top, width, height)
     tf = box.text_frame
     tf.word_wrap = True
@@ -55,8 +65,9 @@ def add_textbox(slide, left, top, width, height, text, font_size=18, bold=False,
     return box
 
 
-def add_bullet_list(slide, left, top, width, height, items, font_size=16,
-                    color=DARK, font_name="Google Sans"):
+def add_bullet_list(
+    slide, left, top, width, height, items, font_size=16, color=DARK, font_name="Google Sans"
+):
     box = slide.shapes.add_textbox(left, top, width, height)
     tf = box.text_frame
     tf.word_wrap = True
@@ -335,7 +346,7 @@ def build_deck():
     items = [
         "Clone the repo and run ./start.sh (macOS/Linux) or start.bat (Windows)",
         "Connect an Android device or emulator with USB debugging enabled",
-        "Try: uv run artemis run \"Open Settings, find Battery, and report the level\" --profile flash",
+        'Try: uv run artemis run "Open Settings, find Battery, and report the level" --profile flash',
         "Install MCP configs: uv run artemis mcp --install all",
         "Read the Mobile Testing Mindset at mcp_server/rules.md",
     ]

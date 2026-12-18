@@ -225,6 +225,32 @@ async def test_readiness_engine_reuses_cache_until_forced():
 
 
 @pytest.mark.asyncio
+async def test_forced_refresh_rescans_when_clock_does_not_advance(monkeypatch):
+    """A coarse monotonic clock (Windows ticks ~15 ms) must not coalesce a forced refresh."""
+    import artemis.core.diagnostics.engine as engine_module
+
+    monkeypatch.setattr(engine_module.time, "monotonic", lambda: 1000.0)
+    engine = ReadinessEngine()
+    result = ProbeResult(
+        id="test_probe",
+        category=ProbeCategory.RUNTIME,
+        title="Test",
+        status=ProbeStatus.PASS,
+        is_blocker=True,
+        summary="Ready",
+        description="Ready",
+    )
+    probe = Mock()
+    probe.probe = AsyncMock(return_value=result)
+    engine._probes = {"test_probe": probe}
+
+    await engine.run_all()
+    await engine.run_all(force_refresh=True)
+
+    assert probe.probe.await_count == 2
+
+
+@pytest.mark.asyncio
 async def test_invalidation_prevents_in_flight_report_from_becoming_shared_cache():
     engine = ReadinessEngine()
     result = ProbeResult(

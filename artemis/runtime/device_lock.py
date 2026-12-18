@@ -22,6 +22,7 @@ import json
 import os
 from pathlib import Path
 import re
+import threading
 import time
 from typing import Any
 import uuid
@@ -66,6 +67,24 @@ class DeviceLockOwner:
             ingress=(str(value["ingress"]) if value.get("ingress") is not None else None),
             lock_scope=(str(value["lock_scope"]) if value.get("lock_scope") is not None else None),
         )
+
+
+_ticket_clock_lock = threading.Lock()
+_last_ticket_ns = 0
+
+
+def _next_ticket_ns() -> int:
+    """Return a wall-clock timestamp that strictly increases within this process.
+
+    Queue tickets sort by the timestamp in their file name. On Windows,
+    ``time.time_ns()`` advances in ~15.6 ms steps under Python 3.12, so two
+    reservations made close together would tie and fall back to their random
+    token, reordering the FIFO queue.
+    """
+    global _last_ticket_ns
+    with _ticket_clock_lock:
+        _last_ticket_ns = max(time.time_ns(), _last_ticket_ns + 1)
+        return _last_ticket_ns
 
 
 class DeviceExecutionLock:
@@ -398,7 +417,7 @@ class DeviceExecutionLock:
             lock_scope=lock_scope or os.getenv(cls.LOCK_SCOPE_ENV) or None,
         )
         for _ in range(8):
-            path = queue_dir / f"{time.time_ns():020d}-{token}.wait"
+            path = queue_dir / f"{_next_ticket_ns():020d}-{token}.wait"
             try:
                 fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
             except FileExistsError:

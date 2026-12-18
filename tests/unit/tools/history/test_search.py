@@ -466,3 +466,25 @@ def test_action_matches_keep_target_provenance(engine):
     assert "[Step 1 " in observed
     assert "'Login entry'" in observed
     assert SELF_DESCRIBED_MARKER not in observed
+
+
+def test_background_storage_threads_are_started_before_they_are_listed(tmp_path, monkeypatch):
+    """A thread is listed only once started, so joining the list never raises."""
+    import threading
+
+    engine = _make_engine(tmp_path)
+    listed_before_start = []
+    original_start = threading.Thread.start
+
+    def checking_start(thread):
+        if thread.name == "artemis-storage":
+            listed_before_start.append(thread in engine._pending_threads)
+        original_start(thread)
+
+    monkeypatch.setattr(threading.Thread, "start", checking_start)
+    release = threading.Event()
+    engine._run_in_background(release.wait, 5)
+    release.set()
+    _flush(engine)
+
+    assert listed_before_start and not any(listed_before_start)

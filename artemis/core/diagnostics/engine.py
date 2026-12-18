@@ -153,7 +153,9 @@ class ReadinessEngine:
         async with self._report_lock:
             # A refresh that completed while this caller waited satisfies even a
             # forced request that began before it, coalescing concurrent clicks.
-            if cacheable and self._report_cache_time >= request_started:
+            # Strictly later: Windows' monotonic clock ticks every ~15 ms, so an
+            # equal reading may belong to a scan that finished before this call.
+            if cacheable and self._report_cache_time > request_started:
                 cached = self._cached_report(float("inf"))
                 if cached is not None:
                     return cached

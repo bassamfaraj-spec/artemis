@@ -625,6 +625,10 @@ async def render_timeline_clip(
             ";".join(filter_parts),
             "-map",
             "[outv]",
+            # Pin the output rate: concat of gap and clip pieces otherwise falls
+            # back to ffmpeg's 25 fps default, which breaks frame-to-time offsets.
+            "-r",
+            str(fps),
             "-c:v",
             "libx264",
             "-preset",

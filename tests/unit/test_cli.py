@@ -17,7 +17,12 @@
 from typer.testing import CliRunner
 from artemis.interfaces.cli.main import app
 
-runner = CliRunner()
+# Rich forces styled output on GitHub Actions (and with FORCE_COLOR), which
+# splits option names like "--profile" with ANSI codes. Pin plain output so the
+# assertions read the same text locally and in CI.
+runner = CliRunner(
+    env={"GITHUB_ACTIONS": None, "FORCE_COLOR": None, "TTY_COMPATIBLE": None, "NO_COLOR": "1"}
+)
 
 
 def test_cli_help():
