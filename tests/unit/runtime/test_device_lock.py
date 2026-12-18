@@ -185,6 +185,16 @@ def test_submission_reservations_preserve_order_before_workers_start():
     thread.join(timeout=2.0)
 
 
+def test_reservations_keep_fifo_order_when_the_clock_does_not_advance(monkeypatch, tmp_path):
+    """Windows' coarse clock must not let a random token reorder two reservations."""
+    import artemis.runtime.device_lock as device_lock
+
+    monkeypatch.setattr(device_lock.time, "time_ns", lambda: 1_000_000_000)
+    tokens = [DeviceExecutionLock.reserve(f"task {index}") for index in range(20)]
+    queue = sorted((tmp_path / "artemis-global-device.queue").glob("*.wait"))
+    assert [path.stem.split("-", 1)[1] for path in queue] == tokens
+
+
 def test_pending_reservation_at_queue_head_does_not_block_other_devices():
     """An unclaimed pending submission must not gate every device's queue head.
 
